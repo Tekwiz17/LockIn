@@ -94,7 +94,7 @@ import WebKit
     var observations:[NSKeyValueObservation]=[]
     init(_ c:SessionController) {
         controller=c;super.init(); web.navigationDelegate=self;web.uiDelegate=self;web.allowsBackForwardNavigationGestures=true
-        observations=[web.observe(\.title,options:[.new]) { [weak self] _,_ in DispatchQueue.main.async { self?.title=self?.web.title ?? "New Tab" } },web.observe(\.url,options:[.new]) { [weak self] _,_ in DispatchQueue.main.async { guard let self,let url=web.url else{return};address=url.absoluteString;enforce() } }]
+        observations=[web.observe(\.title,options:[.new]) { [weak self] _,_ in DispatchQueue.main.async { self?.title=self?.web.title ?? "New Tab" } },web.observe(\.url,options:[.new]) { [weak self] _,_ in DispatchQueue.main.async { guard let self,let url=self.web.url else{return};self.address=url.absoluteString;self.enforce() } }]
     }
     func target(_ url:URL)->URL? {
         guard ["https","http"].contains(url.scheme?.lowercased() ?? ""),let raw=url.host else{return nil}
