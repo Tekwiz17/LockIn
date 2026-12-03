@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LockIn",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Your focus sessions, in your browser. Local sync only.",
   "permissions": [
     "storage",

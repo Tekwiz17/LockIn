@@ -15,7 +15,7 @@ for name in ('Chrome', 'Safari'):
     if dest.exists(): shutil.rmtree(dest)
     shutil.copytree(root / 'BrowserExtensions/Shared', dest)
     manifest = {
-        'manifest_version': 3, 'name': 'LockIn', 'version': '1.7.0',
+        'manifest_version': 3, 'name': 'LockIn', 'version': '1.8.0',
         'description': 'Your focus sessions, in your browser. Local sync only.',
         'permissions': ['storage', 'alarms', 'tabs', 'declarativeNetRequest'],
         'host_permissions': ['http://*/*', 'https://*/*'],

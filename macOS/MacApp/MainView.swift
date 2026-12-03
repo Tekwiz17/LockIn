@@ -2,6 +2,7 @@ import SwiftUI
 
 @MainActor struct MainView: View {
     @ObservedObject var controller: SessionController
+    @Environment(\.openWindow) private var openBrowser
     @State private var editing: Preset?
     @State private var editingCustom = false
     @State private var showHistory = false
@@ -57,6 +58,7 @@ import SwiftUI
                             }.frame(maxWidth: 360)
                         }
                     }
+                    Button { openBrowser(id: "browser") } label: { Label("Open LockIn Browser", systemImage: "globe") }.buttonStyle(.bordered).keyboardShortcut("b", modifiers: [.command,.shift])
                     if controller.data.session == nil && controller.data.presets.isEmpty {
                         Text("No presets yet. Set your timer and rules, then save a preset whenever you like.").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }

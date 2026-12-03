@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
     @Environment(\.dismiss) var dismiss
     var body: some View {
         VStack(spacing: 0) {
-            HStack { Text(custom ? "Edit Setup" : "Edit Preset").font(.title2).lineLimit(2); Spacer(); Button("Cancel") { dismiss() }; Button("Save") { preset.name = preset.name.trimmingCharacters(in: .whitespacesAndNewlines); save(preset); dismiss() }.buttonStyle(.borderedProminent).disabled(preset.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }.padding(20)
+            HStack { Text(custom ? "Edit Setup" : "Edit Preset").font(.title2).lineLimit(2); Spacer(); Button("Cancel") { dismiss() }; Button("Save") { preset.name = preset.name.trimmingCharacters(in: .whitespacesAndNewlines); save(preset); dismiss() }.buttonStyle(.borderedProminent).disabled(!custom && preset.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }.padding(20)
             Form {
                 if !custom { TextField("Name", text: $preset.name) }
                 if !running { Section("Timer") {
@@ -61,7 +61,7 @@ import UniformTypeIdentifiers
                         }
                     }
                     if !(preset.savedActivityMode == .focus && preset.savedIndefinite == true) {
-                        Toggle("Require Exit Checks", isOn: Binding(get: { preset.exitFriction == true }, set: { preset.exitFriction = $0 })).disabled(running)
+                        Toggle("Require Exit Checks", isOn: Binding(get: { preset.nuclearEnabled == true || preset.exitFriction == true }, set: { preset.exitFriction = $0 })).disabled(preset.nuclearEnabled == true)
                         Text("Timed ordinary Focus: unlimited pauses and stops, with a short check for Pause and a longer check for Stop. This setting applies when the next Focus starts. Nuclear always requires a check and allows only two emergency ends per calendar month.")
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }

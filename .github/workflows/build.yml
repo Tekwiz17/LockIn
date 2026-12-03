@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build LockIn for Mac
 on:
   push:
     branches: [main]
@@ -7,42 +7,43 @@ on:
 permissions:
   contents: read
 jobs:
-  windows:
-    name: Windows (${{ matrix.arch }})
-    runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [win-x64, win-arm64]
+  build:
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '8.0.x'
-      - name: Check session and rule behavior
-        run: dotnet run --project windows/LockIn.CoreTests/LockIn.CoreTests.csproj --configuration Release
-      - name: Publish self-contained EXE
-        run: dotnet publish windows/LockIn.Windows/LockIn.Windows.csproj --configuration Release --runtime ${{ matrix.arch }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishTrimmed=false -p:DebugType=None -p:DebugSymbols=false --output publish/${{ matrix.arch }}
-      - name: Launch the published x64 EXE and check native startup
-        if: matrix.arch == 'win-x64'
-        shell: pwsh
+      - name: Test session and browser policies
         run: |
-          $info = [System.Diagnostics.ProcessStartInfo]::new((Resolve-Path 'publish/win-x64/LockIn.exe'))
-          $info.ArgumentList.Add('--smoke-test')
-          $info.UseShellExecute = $false
-          $info.RedirectStandardOutput = $true
-          $info.RedirectStandardError = $true
-          $process = [System.Diagnostics.Process]::Start($info)
-          if (-not $process.WaitForExit(60000)) {
-            $process.Kill($true)
-            throw 'Published EXE startup check timed out.'
-          }
-          Write-Host $process.StandardOutput.ReadToEnd()
-          Write-Host $process.StandardError.ReadToEnd()
-          if ($process.ExitCode -ne 0) { throw "Published EXE startup failed: $($process.ExitCode)" }
-      - uses: actions/upload-artifact@v6
+          cd macOS
+          swift test
+          npm install --prefix "$RUNNER_TEMP/fixtures" jsdom@26
+          NODE_PATH="$RUNNER_TEMP/fixtures/node_modules" python3 Scripts/validate.py
+      - name: Build release app
+        run: |
+          xcodebuild -project macOS/LockIn.xcodeproj -scheme LockIn -configuration Release -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGN_IDENTITY=- build
+          mkdir -p dist
+          ditto -c -k --keepParent "$RUNNER_TEMP/build/Build/Products/Release/LockIn.app" dist/LockIn-Mac-App.zip
+          ditto -c -k --keepParent macOS dist/LockIn-Xcode.zip
+          ditto -c -k --keepParent browser-extension dist/LockIn-Browser-Extension.zip
+      - uses: actions/upload-artifact@v4
         with:
-          name: LockIn-Windows-${{ matrix.arch }}
-          path: publish/${{ matrix.arch }}/LockIn.exe
-          if-no-files-found: error
-          retention-days: 30
+          name: LockIn-Mac-release
+          path: dist/*.zip
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: LockIn-Mac-release
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("browser-extension/manifest.json"))["version"])')
+          if ! gh release view "$version" >/dev/null 2>&1; then
+            gh release create "$version" dist/*.zip --target "$GITHUB_SHA" --title "LockIn $version" --notes "LockIn Browser for macOS: browse with tabs and live Focus rules without installing an extension. Ordinary timed sessions now apply saved exit-check changes immediately. Download LockIn-Mac-App.zip to install the app."
+          fi

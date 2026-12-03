@@ -149,6 +149,7 @@ import AppKit
     private func applyCustom(_ p: Preset) {
         guard !nuclearLocked else { return }
         var p = p; p.name = "Custom"; data.custom = p
+        applyExitPreference(p)
         if data.session == nil && data.useCustom == true {
             if let mode = p.savedActivityMode { data.activityMode = mode }
             if let value = p.savedIndefinite { data.indefiniteFocus = value }
@@ -329,10 +330,17 @@ import AppKit
         }
         applyPreset(p)
     }
+    private func applyExitPreference(_ p: Preset) {
+        guard var s=data.session, s.presetID==p.id, s.nuclear != true else { return }
+        s.exitFriction = !s.isIndefinite && p.exitFriction == true
+        data.session=s
+        if s.exitFriction != true { cancelChallenge() }
+    }
     private func applyPreset(_ p: Preset) {
         guard !nuclearLocked else { return }
         if let i = data.presets.firstIndex(where: { $0.id == p.id }) { data.presets[i] = p }
         else { data.presets.append(p) }
+        applyExitPreference(p)
         if data.session == nil && data.useCustom != true && data.selected == p.id {
             if let mode = p.savedActivityMode { data.activityMode = mode }
             if let value = p.savedIndefinite { data.indefiniteFocus = value }
