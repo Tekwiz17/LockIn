@@ -86,7 +86,9 @@ import WebKit
 @MainActor final class BrowserPage:NSObject,ObservableObject,Identifiable,WKNavigationDelegate,WKUIDelegate {
     let id=UUID(), web=WKWebView()
     let controller:SessionController
-    @Published var address="", title="New Tab", notice=""
+    @Published var address=""
+    @Published var title="New Tab"
+    @Published var notice=""
     var denied:URL?
     var newTab:((URL)->Void)?
     var observations:[NSKeyValueObservation]=[]

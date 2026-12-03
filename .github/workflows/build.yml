@@ -22,7 +22,7 @@ jobs:
           xcodebuild -project macOS/LockIn.xcodeproj -scheme LockIn -configuration Release -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGN_IDENTITY=- build
           mkdir -p dist
           ditto -c -k --keepParent "$RUNNER_TEMP/build/Build/Products/Release/LockIn.app" dist/LockIn-Mac-App.zip
-          ditto -c -k --keepParent macOS dist/LockIn-Xcode.zip
+          git archive --format=zip --prefix=LockIn/ --output=dist/LockIn-Xcode.zip HEAD:macOS
           ditto -c -k --keepParent browser-extension dist/LockIn-Browser-Extension.zip
       - uses: actions/upload-artifact@v4
         with:
